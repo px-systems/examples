@@ -1,15 +1,15 @@
 ---
-# Cluster spec for the python-jpg-to-jxl example.
+# Cluster spec for the python-jpg-to-jxl example (AWS).
 # Full schema reference: https://px.app/docs/reference/px-yaml
 
 num_nodes: 3
 
 resources:
-  infra: gcp/us-central1
+  infra: aws/us-east-2
   cpus: 2
   disk_size: 10
   disk_tier: low
-  use_spot: true
+  use_spot: false
   ports:
     - 8020
 
@@ -17,12 +17,12 @@ resources:
 # Jobs read images from this path on the cluster nodes.
 file_mounts:
   /<REPLACE-WITH-YOUR-BUCKET-NAME>:
-    source: gs://<REPLACE-WITH-YOUR-BUCKET-NAME>
-    store: gcs
+    source: s3://<REPLACE-WITH-YOUR-BUCKET-NAME>
+    store: s3
 
 workdir: .
 
-# The default GCP image already has python3, but we install it explicitly
+# AWS nodes run Ubuntu, which already ships python3, but we install it explicitly
 # so the setup pattern is visible. Runs once per node at cluster bring-up.
 setup: |
   DEBIAN_FRONTEND=noninteractive sudo apt-get update
@@ -40,4 +40,3 @@ setup: |
   echo "Setting up Python virtual environment..."
   uv venv --allow-existing
   uv sync
-

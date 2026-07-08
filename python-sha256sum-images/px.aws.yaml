@@ -1,0 +1,31 @@
+---
+# Cluster spec for the python-sha256sum-images example (AWS).
+# Full schema reference: https://px.app/docs/reference/px-yaml
+
+num_nodes: 3
+
+resources:
+  infra: aws/us-east-2
+  cpus: 2
+  disk_size: 10
+  disk_tier: low
+  use_spot: false
+  ports:
+    - 8020
+
+# Mount the public Artemis II image bucket (read-only) at /px-systems-public-examples-dev.
+# Jobs read images from this path on the cluster nodes.
+file_mounts:
+  /px-systems-public-examples-dev:
+    source: s3://px-systems-public-examples-dev
+    store: s3
+
+workdir: .
+
+# AWS nodes run Ubuntu, which already ships python3, but we install it explicitly
+# so the setup pattern is visible. Runs once per node at cluster bring-up.
+setup: |
+  DEBIAN_FRONTEND=noninteractive sudo apt-get update
+  DEBIAN_FRONTEND=noninteractive sudo apt-get install --no-install-recommends \
+    --no-install-suggests -y \
+    python3

@@ -1,5 +1,5 @@
 ---
-# Cluster spec for the python-sha256sum-images example.
+# Cluster spec for the python-sha256sum-images example (GCP).
 # Full schema reference: https://px.app/docs/reference/px-yaml
 
 num_nodes: 3

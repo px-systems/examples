@@ -1,10 +1,10 @@
 # python-jpg-to-jxl
 
 Convert NASA Artemis II images in parallel: locally across CPU cores, then on a cluster.
+Runs on GCP or AWS: pick your cloud via the matching `--spec-file`.
 
 New to PX?
 The [Quick Start](https://px.app/docs/quick-start) walks through installing the CLI, authenticating with your cloud, and running your first parallel job.
-This example assumes you have PX installed and gcloud SDK configured with an active project.
 
 ## What this does
 
@@ -13,10 +13,18 @@ We run it across 50 high-resolution Artemis II images that NASA released to the 
 Locally, you'll see parallelism across your CPU cores.
 On a cluster, the same command spreads the work across worker nodes.
 
+## Before you start
+
+- PX installed.
+- To bring up a cluster, configure your cloud credentials: `gcloud` with an active project (GCP), or the AWS CLI with credentials and a default region (AWS).
+- Downloading the sample data needs no credentials (the bucket is public).
+
 ## Get the data locally
 
 You can run with local data using PX's public bucket with NASA Artemis II images.
-Download the samples into `./images/` with:
+Download the samples into `./images/`. Pick your cloud:
+
+### GCP
 
 ```bash
 mkdir -p images && gsutil -m cp 'gs://px-public-examples-dev/artemis-2-sample/*' images/
@@ -26,6 +34,18 @@ If you prefer `rclone` (cross-cloud workflows):
 
 ```bash
 rclone copy :gcs,anonymous=true:px-public-examples-dev/artemis-2-sample/ images/
+```
+
+### AWS
+
+```bash
+mkdir -p images && aws s3 sync s3://px-systems-public-examples-dev/artemis-2-sample/ images/ --no-sign-request
+```
+
+If you prefer `rclone` (cross-cloud workflows):
+
+```bash
+rclone copy :s3,provider=AWS,region=us-east-2:px-systems-public-examples-dev/artemis-2-sample/ images/
 ```
 
 ## Run locally
@@ -41,28 +61,54 @@ uv sync
 find images/ -type f | px run -p 4 './.venv/bin/python3 jpg-to-jxl.py'
 ```
 
-## Run in cluster with your images
+## Run on a cluster with your images
 
-This example ships its own `px.yaml` example, but you will need to fill in `<REPLACE-WITH-YOUR-BUCKET-NAME>`
+This example runs against your own bucket. Fill in `<REPLACE-WITH-YOUR-BUCKET-NAME>` in the spec file for your cloud, `px.gcp.yaml` or `px.aws.yaml`.
+
+### GCP
+
+Spin up the cluster:
 
 ```bash
-px cluster up jpg-to-jxl
+px cluster up gcp-jpg-to-jxl --spec-file px.gcp.yaml
 ```
 
-Then submit the job:
+Submit the job:
 
 ```bash
 # Generate an argument list of the files you want to convert. The cluster
-# mounts the bucket as defined inside your `file_mounts` section in px.yaml
-ssh jpg-to-jxl 'find /<REPLACE-WITH-YOUR-BUCKET-NAME> -name *.jpg' > jpg-to-jxl-args
+# mounts the bucket as defined inside your file_mounts section in the spec file.
+ssh gcp-jpg-to-jxl 'find /<REPLACE-WITH-YOUR-BUCKET-NAME> -name "*.jpg"' > jpg-to-jxl-args
 # Submit the job
-px job submit -c jpg-to-jxl -a jpg-to-jxl-args -p 4 '.venv/bin/python3 jpg-to-jxl.py'
+px job submit -c gcp-jpg-to-jxl -a jpg-to-jxl-args -p 4 '.venv/bin/python3 jpg-to-jxl.py'
 ```
 
-## Tearing down
-
-When you're done, terminate the cluster to stop billing:
+Tear it down when you're done:
 
 ```bash
-px cluster down jpg-to-jxl
+px cluster down gcp-jpg-to-jxl
+```
+
+### AWS
+
+Spin up the cluster:
+
+```bash
+px cluster up aws-jpg-to-jxl --spec-file px.aws.yaml
+```
+
+Submit the job:
+
+```bash
+# Generate an argument list of the files you want to convert. The cluster
+# mounts the bucket as defined inside your file_mounts section in the spec file.
+ssh aws-jpg-to-jxl 'find /<REPLACE-WITH-YOUR-BUCKET-NAME> -name "*.jpg"' > jpg-to-jxl-args
+# Submit the job
+px job submit -c aws-jpg-to-jxl -a jpg-to-jxl-args -p 4 '.venv/bin/python3 jpg-to-jxl.py'
+```
+
+Tear it down when you're done:
+
+```bash
+px cluster down aws-jpg-to-jxl
 ```
